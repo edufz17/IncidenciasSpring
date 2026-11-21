@@ -37,7 +37,7 @@ public class IncidenciaService {
 
     }
 
-    public boolean delete(Long id) {
+    public boolean deleteById(Long id) {
         if (!incidenciaRepository.existsById(id)) return false;
         incidenciaRepository.deleteById(id);
         return true;

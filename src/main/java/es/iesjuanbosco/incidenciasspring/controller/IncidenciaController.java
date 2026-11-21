@@ -1,7 +1,6 @@
 package es.iesjuanbosco.incidenciasspring.controller;
 
 import es.iesjuanbosco.incidenciasspring.entity.Incidencia;
-import es.iesjuanbosco.incidenciasspring.repository.IncidenciaRepository;
 import es.iesjuanbosco.incidenciasspring.service.IncidenciaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -10,10 +9,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
-@Controller
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/incidencias")
 public class IncidenciaController {
@@ -36,5 +33,21 @@ public class IncidenciaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(incidenciaService.create(incidencia));
     }
 
+    @PutMapping("{id}")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestBody Incidencia incidencia
+    ) {
+        return incidenciaService.update(id, incidencia)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("{id}")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        return incidenciaService.deleteById(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
 
 }
