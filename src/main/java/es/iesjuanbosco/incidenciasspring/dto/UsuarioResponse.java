@@ -1,5 +1,6 @@
 package es.iesjuanbosco.incidenciasspring.dto;
 
+import es.iesjuanbosco.incidenciasspring.entity.Usuario.RolUsuario;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,4 +13,5 @@ import lombok.NoArgsConstructor;
 public class UsuarioResponse {
     private String id;
     private String nombreUsuario;
+    private RolUsuario rol;
 }

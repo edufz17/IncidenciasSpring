@@ -5,6 +5,7 @@ import es.iesjuanbosco.incidenciasspring.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -14,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -39,10 +41,8 @@ public class SecurityConfig {
                 // Configurar autorización de peticiones HTTP
                 // Define qué rutas son públicas y cuáles requieren autenticación
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()  // /auth/login y /auth/register son públicos
-                        //.requestMatchers("/usuarios/miperfil").authenticated()  // Cualquier usuario autenticado puede acceder a su perfil
-                        //.requestMatchers("/usuarios/**").hasAnyRole("ADMIN", "JEFE")  // Solo ADMIN y JEFE pueden acceder a /usuarios/**
-                        //.requestMatchers(HttpMethod.DELETE,"/usuarios/{usuarioId}/detalle-usuario").hasAnyRole("ADMIN", "DIRECTOR","JEFATURA","SECRETARIA") // Solo ADMIN, DIRECTOR, JEFATURA y SECRETARIA pueden eliminar detalle de usuario
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js").permitAll()
                         .anyRequest().authenticated()              // Todas las demás rutas requieren autenticación
                 )
 
@@ -65,9 +65,11 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder() {
         // Valida la firma con la clave secreta
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtService.getSecretKey()).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtService.getSecretKey())
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
         // Valida además la expiración y que el token lo haya emitido nuestra API
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("App-Matriculas"));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtService.EMISOR));
         return decoder;
     }
 

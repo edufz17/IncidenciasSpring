@@ -30,7 +30,6 @@ public class Incidencia {
 
     private LocalDateTime fechaCreacion;
 
-
     public enum EstadoAveria {
         ABIERTA,
         EN_PROCESO,
@@ -43,6 +42,7 @@ public class Incidencia {
 
     }
 }
+
 
 
 

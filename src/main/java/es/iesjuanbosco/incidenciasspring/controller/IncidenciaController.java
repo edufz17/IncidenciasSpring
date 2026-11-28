@@ -1,11 +1,14 @@
 package es.iesjuanbosco.incidenciasspring.controller;
 
+import es.iesjuanbosco.incidenciasspring.dto.CrearIncidencia;
+import es.iesjuanbosco.incidenciasspring.dto.IncidenciaResponse;
 import es.iesjuanbosco.incidenciasspring.entity.Incidencia;
 import es.iesjuanbosco.incidenciasspring.service.IncidenciaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,37 +20,31 @@ public class IncidenciaController {
     private final IncidenciaService incidenciaService;
 
     @GetMapping
-    public List<Incidencia> findAll() {
-        return incidenciaService.findAll();
+    public List<IncidenciaResponse> listar(Authentication auth) {
+        return incidenciaService.listar(auth);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Incidencia> findById(@PathVariable Long id) {
-        return incidenciaService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public IncidenciaResponse consultar(@PathVariable Long id, Authentication auth) {
+        return incidenciaService.consultar(id, auth);
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody Incidencia incidencia) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(incidenciaService.create(incidencia));
+    @ResponseStatus(HttpStatus.CREATED)
+    public IncidenciaResponse crear(@Valid @RequestBody CrearIncidencia datos, Authentication auth) {
+        return incidenciaService.crear(datos, auth);
     }
 
-    @PutMapping("{id}")
-    public ResponseEntity<?> update(
-            @PathVariable Long id,
-            @RequestBody Incidencia incidencia
-    ) {
-        return incidenciaService.update(id, incidencia)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    @PatchMapping("/{id}/estado")
+    @PreAuthorize("hasAnyRole('TECNICO', 'ADMIN')")
+    public IncidenciaResponse cambiarEstado(@PathVariable Long id, @Valid @RequestBody Incidencia.EstadoAveria estadoAveria) {
+        return incidenciaService.cambiarEstado(id, estadoAveria);
     }
 
-    @DeleteMapping("{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
-        return incidenciaService.deleteById(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
+        incidenciaService.eliminar(id);
     }
-
 }

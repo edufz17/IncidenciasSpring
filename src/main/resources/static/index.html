@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#123d34">
+    <title>Incidencias · IES Juan Bosco</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="app.js"></script>
+</head>
+<body>
+    <a id="salto" class="skip-link" href="#auth-titulo">Saltar al contenido</a>
+    <main class="auth-shell" id="acceso">
+        <section class="auth-cover">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span><strong>Incidencias</strong><small>IES Juan Bosco</small></span>
+            </div>
+            <div class="cover-content">
+                <h1>Gestiona las incidencias del centro.</h1>
+                <p>Comunica una avería y consulta el estado de tu aviso.</p>
+                <div class="cover-art" aria-hidden="true">
+                    <div class="art-ring"></div>
+                    <div class="ticket ticket-back"><span></span><b></b><b></b><i></i></div>
+                    <div class="ticket ticket-front"><span></span><b></b><b></b><i></i></div>
+                    <div class="art-check">✓</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="auth-panel" aria-labelledby="auth-titulo">
+            <div class="auth-content">
+                <div class="mobile-brand">
+                    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <strong>Incidencias</strong>
+                </div>
+                <div class="toggle-group" aria-label="Acceso a tu cuenta">
+                    <button id="modo-login" type="button" aria-pressed="true">Iniciar sesión</button>
+                    <button id="modo-registro" type="button" aria-pressed="false">Crear cuenta</button>
+                </div>
+                <h2 id="auth-titulo" tabindex="-1">Inicia sesión</h2>
+                <p id="auth-descripcion">Accede a tu cuenta para consultar y registrar incidencias.</p>
+                <p id="auth-aviso" class="feedback" role="status" hidden></p>
+                <form id="form-acceso">
+                    <label for="nombre">Nombre de usuario</label>
+                    <input id="nombre" name="nombreUsuario" autocomplete="username" maxlength="255" required>
+
+                    <div id="fecha-campo" hidden>
+                        <label for="fecha">Fecha de nacimiento</label>
+                        <input id="fecha" name="fechaNacimiento" type="date" autocomplete="bday">
+                    </div>
+
+                    <label for="clave">Contraseña</label>
+                    <input id="clave" name="password" type="password" autocomplete="current-password" required>
+                    <button id="enviar-acceso" class="button primary full" type="submit">Iniciar sesión</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="aplicacion" class="workspace" hidden>
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span><strong>Incidencias</strong><small>IES Juan Bosco</small></span>
+            </div>
+            <nav aria-label="Área de trabajo" class="navigation">
+                <button id="nav-mias" type="button" aria-current="page"><span aria-hidden="true">▤</span> Mis incidencias</button>
+                <button id="nav-todas" type="button" hidden><span aria-hidden="true">▦</span> Todas las incidencias</button>
+                <button id="nav-usuarios" type="button" hidden><span aria-hidden="true">◎</span> Usuarios</button>
+            </nav>
+            <div class="account">
+                <span class="avatar" id="avatar" aria-hidden="true"></span>
+                <div class="account-name"><strong id="cuenta"></strong><small id="cuenta-rol"></small></div>
+                <button id="salir" class="logout" type="button">Cerrar sesión</button>
+            </div>
+        </aside>
+
+        <main class="dashboard" id="contenido" tabindex="-1">
+            <header class="dashboard-header">
+                <div>
+                    <h1 id="vista-titulo">Mis incidencias</h1>
+                    <p id="vista-descripcion">Consulta el estado de los avisos que has registrado.</p>
+                </div>
+                <button class="button primary" id="nueva" type="button"><span aria-hidden="true">+</span> Nueva incidencia</button>
+            </header>
+            <p class="feedback" role="status" id="aviso" hidden></p>
+
+            <section id="panel-incidencias" aria-label="Resumen y listado de incidencias">
+                <div class="stats">
+                    <div class="stat"><span class="state-dot abierta"></span><span>Abiertas</span><strong id="total-abiertas">—</strong></div>
+                    <div class="stat"><span class="state-dot proceso"></span><span>En proceso</span><strong id="total-proceso">—</strong></div>
+                    <div class="stat"><span class="state-dot resuelta"></span><span>Resueltas</span><strong id="total-resueltas">—</strong></div>
+                </div>
+
+                <section class="surface" aria-labelledby="listado-titulo">
+                    <div class="surface-header">
+                        <h2 id="listado-titulo">Listado de incidencias</h2>
+                        <div class="filters">
+                            <label class="sr-only" for="buscar">Buscar por título o número</label>
+                            <input type="search" id="buscar" placeholder="Buscar por título o número">
+                            <label class="sr-only" for="estado-filtro">Filtrar por estado</label>
+                            <select id="estado-filtro">
+                                <option value="">Todos los estados</option>
+                                <option value="ABIERTA">Abiertas</option>
+                                <option value="EN_PROCESO">En proceso</option>
+                                <option value="RESUELTA">Resueltas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrap" id="incidencias-tabla" hidden>
+                        <table>
+                            <thead><tr><th scope="col">Incidencia</th><th scope="col">Estado</th><th scope="col">Fecha</th><th scope="col">Autor</th></tr></thead>
+                            <tbody id="incidencias-cuerpo"></tbody>
+                        </table>
+                    </div>
+                    <p class="empty-state" role="status" id="incidencias-vacio">Cargando incidencias…</p>
+                </section>
+            </section>
+
+            <section id="panel-usuarios" class="surface" aria-labelledby="usuarios-titulo" hidden>
+                <div class="surface-header"><h2 id="usuarios-titulo">Cuentas del centro</h2></div>
+                <div class="table-wrap" id="usuarios-tabla" hidden>
+                    <table>
+                        <thead><tr><th scope="col">Nombre de usuario</th><th scope="col">Rol</th><th scope="col">Acción</th></tr></thead>
+                        <tbody id="usuarios-cuerpo"></tbody>
+                    </table>
+                </div>
+                <p class="empty-state" role="status" id="usuarios-vacio">Cargando usuarios…</p>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="dialog-nueva" aria-labelledby="nueva-titulo">
+        <div class="dialog-inner">
+            <h2 id="nueva-titulo">Nueva incidencia</h2>
+            <p>Describe la avería e indica dónde ocurre.</p>
+            <p id="nueva-aviso" class="feedback" role="status" hidden></p>
+            <form id="form-incidencia">
+                <label for="incidencia-titulo">Título</label>
+                <input id="incidencia-titulo" name="titulo" maxlength="255" required autofocus>
+                <label for="incidencia-descripcion">Descripción</label>
+                <textarea id="incidencia-descripcion" name="descripcion" maxlength="200" rows="4" required aria-describedby="descripcion-ayuda"></textarea>
+                <small class="field-help" id="descripcion-ayuda">Máximo 200 caracteres.</small>
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" data-cerrar="dialog-nueva">Cancelar</button>
+                    <button class="button primary" type="submit">Registrar incidencia</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog id="dialog-detalle" aria-labelledby="detalle-titulo">
+        <div class="dialog-inner">
+            <div id="detalle-estado"></div>
+            <h2 id="detalle-titulo"></h2>
+            <p id="detalle-meta" class="detail-meta"></p>
+            <p id="detalle-descripcion" class="detail-description"></p>
+            <p id="detalle-aviso" class="feedback" role="status" hidden></p>
+            <form id="form-estado" class="management" hidden>
+                <label for="estado-editar">Cambiar estado</label>
+                <div class="inline-form">
+                    <select id="estado-editar" required></select>
+                    <button class="button secondary" type="submit">Guardar estado</button>
+                </div>
+            </form>
+            <div class="dialog-actions">
+                <button class="button danger" id="eliminar" type="button" hidden>Eliminar incidencia</button>
+                <button class="button secondary" type="button" data-cerrar="dialog-detalle">Cerrar</button>
+            </div>
+        </div>
+    </dialog>
+</body>
+</html>
