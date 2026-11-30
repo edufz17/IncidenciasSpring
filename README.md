@@ -39,7 +39,7 @@ Los estados de una incidencia son `ABIERTA`, `EN_PROCESO` y `RESUELTA`. Los role
 1. Clona el repositorio y entra en su directorio:
 
    ```bash
-   git clone <URL_DEL_REPOSITORIO>
+   git clone https://github.com/edufz17/IncidenciasSpring.git
    cd IncidenciasSpring
    ```
 
@@ -211,6 +211,43 @@ Authorization: Bearer <TOKEN_DE_ADMIN>
 - La API es stateless: cada petición protegida debe incluir su token.
 - Las rutas públicas son el registro, el login y los recursos estáticos de la interfaz. Las demás requieren autenticación.
 - Los errores de autenticación y autorización habituales son `401` (sin credenciales válidas) y `403` (rol insuficiente). Un recurso inexistente o no visible puede responder `404`.
+
+## Cambio de rol con un token vigente
+
+### Situación actual
+
+La aplicación es *stateless*: al iniciar sesión, `JwtService` incluye en el claim `roles` los roles que el usuario tiene en ese momento. Después, `SecurityConfig` configura `JwtAuthenticationConverter` para convertir ese claim en autoridades de Spring Security, y tanto las anotaciones `@PreAuthorize` como `IncidenciaService.puedeConsultarTodas()` trabajan con esas autoridades. El backend no vuelve a consultar la base de datos en cada petición.
+
+Por tanto, si un administrador cambia el rol de un usuario que ya tiene un token válido, ese usuario conserva los permisos antiguos hasta que el token caduque (24 horas) o vuelva a iniciar sesión. Por ejemplo:
+
+- Si Ana era `USER` y se le asciende a `TECNICO`, su token actual sigue conteniendo `ROLE_USER`; podrá crear y consultar sus incidencias, pero no consultar las ajenas ni cambiar estados.
+- Si a un administrador se le retira el rol `ADMIN`, su token actual sigue conteniendo `ROLE_ADMIN`; hasta que caduque podrá seguir consultando usuarios, cambiando roles y eliminando incidencias.
+
+El cambio en la base de datos es inmediato, pero el JWT es una fotografía de los permisos del momento del login. El frontend solo usa los roles del token para adaptar la interfaz; la decisión real la toma el backend con las autoridades del token.
+
+### Alternativas para aplicar el cambio inmediatamente
+
+| Solución | Cómo funciona | Ventajas | Inconvenientes |
+|---|---|---|---|
+| **Token de corta duración + refresh token** | El access token dura, por ejemplo, 5–15 minutos. Cuando caduca, se pide uno nuevo con un refresh token y en ese momento se consultan los roles actuales. | Sencilla, mantiene el backend *stateless* y limita el tiempo de permisos obsoletos. | Durante la vida del access token el usuario conserva los permisos antiguos. Obliga a implementar el endpoint de refresco y a proteger el refresh token. |
+| **Consultar el rol actual en cada petición** | Un filtro o un `JwtAuthenticationConverter` personalizado carga el usuario de la base de datos y usa su rol actual, ignorando el rol del token. | El cambio se aplica en la siguiente petición. Es fácil de entender. | Una consulta a base de datos por petición; aumenta la latencia y la carga. Si la base de datos no está disponible, fallan todas las peticiones. Se puede paliar con una caché corta. |
+| **Versión de token o *security stamp*** | Se añade al usuario un campo `tokenVersion`. El JWT incluye ese valor. Al cambiar el rol se incrementa la versión. Un validador comprueba que la versión del token coincide con la de la base de datos o la caché. | El cambio se aplica inmediatamente. Solo hay que comprobar un valor; se puede cachear. No hay que revocar tokens uno a uno. | Añade un campo, lógica de validación y gestión de caché. Si se cachea, hay que invalidar la caché al cambiar el rol. |
+| **Lista de revocación por `jti`** | Cada token tiene un identificador `jti`. Al cambiar el rol se añade a una lista de revocación (Redis, base de datos, etc.). | Permite revocar tokens concretos de forma inmediata y selectiva. | Introduce estado en el servidor, infraestructura adicional, limpieza de tokens caducados y una consulta por petición. |
+| **Tokens opacos o sesión en servidor** | El cliente recibe un identificador opaco; el servidor guarda la sesión y consulta los permisos actuales. | El cambio es inmediato y la revocación es trivial. | Se pierde la principal ventaja del JWT *stateless*; hay que almacenar y limpiar sesiones. |
+
+### Solución propuesta
+
+Para este proyecto utilizaría la **versión de token por usuario**. Es un punto intermedio entre la sencillez del JWT y la necesidad de aplicar los cambios de permisos sin esperar 24 horas:
+
+1. Añadir a `Usuario` un campo `tokenVersion` (o `rolesVersion`).
+2. Incluirlo en el JWT al generarlo en `JwtService`, por ejemplo con `.claim("tokenVersion", usuario.getTokenVersion())`.
+3. Incrementarlo en `UsuarioService.cambiarRol()` cada vez que se modifique el rol.
+4. Validar en `SecurityConfig` que la versión del token coincide con la del usuario actual. Si no coincide, rechazar la petición con `401` y obligar a iniciar sesión de nuevo.
+5. Si se quiere evitar una consulta a base de datos por petición, guardar la versión en una caché de corta duración e invalidarla al cambiar el rol.
+
+La ventaja principal es que el cambio se aplica en la siguiente petición sin revocar tokens individualmente. El inconveniente es que sigue siendo necesario consultar la versión en base de datos o en caché, y que hay que mantener ese dato actualizado.
+
+Como alternativa más sencilla para una primera versión, se podría consultar el rol actual en cada petición con una caché de uno a cinco minutos. El cambio se aplicaría casi inmediatamente, a costa de una pequeña ventana de inconsistencia y de una consulta adicional.
 
 ## Pruebas
 

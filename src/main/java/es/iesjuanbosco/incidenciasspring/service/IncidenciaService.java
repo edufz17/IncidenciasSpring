@@ -23,6 +23,11 @@ public class IncidenciaService {
     private final IncidenciaRepository incidenciaRepository;
     private final UsuarioRepository usuarioRepository;
 
+    private boolean puedeConsultarTodas(Authentication auth) {
+        return auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .anyMatch(rol -> rol.equals("ROLE_TECNICO") || rol.equals("ROLE_ADMIN"));
+    }
+
     @Transactional(readOnly = true)
     public List<IncidenciaResponse> listar(Authentication auth) {
         List<Incidencia> incidencias = puedeConsultarTodas(auth)
@@ -70,8 +75,5 @@ public class IncidenciaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    private boolean puedeConsultarTodas(Authentication auth) {
-        return auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
-                .anyMatch(rol -> rol.equals("ROLE_TECNICO") || rol.equals("ROLE_ADMIN"));
-    }
+
 }
