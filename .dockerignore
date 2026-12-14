@@ -1,0 +1,25 @@
+# Carpetas de compilación local (Docker compilará desde cero en la etapa builder)
+target/
+
+# Control de versiones
+.git/
+.gitignore
+
+# Carpetas y archivos de entornos de desarrollo (IntelliJ, VS Code, Eclipse)
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Archivos de entorno locales y logs (evita filtrar credenciales de local)
+.env
+*.env
+*.log
+
+# Archivos propios de Docker y documentación no necesarios dentro de la imagen
+Dockerfile
+.dockerignore
+docker-compose*.yml
+README.md
